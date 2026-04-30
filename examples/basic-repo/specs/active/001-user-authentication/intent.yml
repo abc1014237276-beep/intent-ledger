@@ -1,0 +1,20 @@
+id: "001"
+title: "User Authentication"
+status: "active"
+owner: "alice"
+created_at: "2024-01-15"
+type: "feature"
+risk: "high"
+
+linked_issues:
+  - "https://github.com/example/my-app/issues/42"
+linked_prs: []
+related_adrs:
+  - "docs/adr/001-jwt-auth.md"
+
+required_checks:
+  - spec-reviewed
+  - acceptance-defined
+  - tasks-defined
+  - tests-defined
+  - implementation-linked

@@ -1,0 +1,4 @@
+version: "1"
+project: "my-app"
+specs_dir: "specs"
+docs_dir: "docs"

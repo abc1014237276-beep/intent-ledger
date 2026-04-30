@@ -1,0 +1,35 @@
+# Source files (compiled to dist/)
+src/
+
+# Test files
+*.test.ts
+*.test.js
+*.spec.ts
+*.spec.js
+
+# Config files (not needed in published package)
+.eslintrc.json
+.eslintrc.js
+.prettierrc
+.prettierrc.json
+vitest.config.ts
+vitest.config.js
+tsconfig.json
+tsconfig.*.json
+.gitignore
+.npmignore
+
+# GitHub-specific files
+.github/
+
+# Examples and docs (too large for npm package, link to GitHub instead)
+examples/
+docs/
+
+# Source maps (dist/ maps already included)
+dist/**/*.map
+
+# Contributor docs (linked from README, not needed in package)
+CONTRIBUTING.md
+CODE_OF_CONDUCT.md
+SECURITY.md
