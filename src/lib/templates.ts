@@ -200,53 +200,138 @@ docs_dir: "docs"
 
 export const DEFAULT_AGENTS_MD = `# Intent Ledger Agent Rules
 
-## Core Rule
+This file defines how AI coding agents should interact with this repository.
+There are two modes: **Spec Mode** (writing specs from requirements) and **Implement Mode** (implementing from specs).
 
-Do not implement non-trivial code changes unless there is an active intent under \`specs/active\`.
+---
 
-## Required Flow
+## Mode 1: Spec Mode — "I have a requirement, write the spec"
 
-For every feature, bugfix, refactor, infrastructure change, or behavior change:
+**Trigger:** The user gives a natural language requirement and asks you to create an intent.
 
-1. Find the relevant intent under \`specs/active\`.
-2. Read \`intent.yml\`.
-3. Read \`spec.md\`.
-4. Read \`acceptance.md\`.
-5. Read \`plan.md\`.
-6. Read \`tasks.md\`.
+### Spec Mode Flow
+
+1. Run \`intent new "<title>" --type <type> --risk <risk>\` to create the intent folder.
+2. Read the generated files in \`specs/active/<id>-<slug>/\`.
+3. Fill in every file based on the user's requirement using the guidelines below.
+4. Run \`intent check\` to confirm all files are valid.
+5. Show the user a summary of what was written and ask for confirmation before any implementation begins.
+
+### How to Fill Each File
+
+**spec.md**
+- \`## Problem\` — What pain or gap does this solve? Be specific. One paragraph.
+- \`## Goal\` — The desired end state. What is true when this is done?
+- \`## Non-goals\` — At least 2 things explicitly out of scope. Prevents scope creep.
+- \`## User Stories\` — At least one "As a X, I want Y, so that Z" story.
+- \`## Constraints\` — Technical, security, performance, or business constraints. Be concrete (e.g. "must respond in < 200ms", "must not store PII in logs").
+- \`## Open Questions\` — Anything unclear that needs a decision. If nothing is unclear, write "None."
+
+**acceptance.md**
+- Every item must be a testable checkbox: \`- [ ] description\`
+- Cover: happy path, edge cases, error cases, security, performance.
+- Minimum 5 items. Each must be specific enough to pass/fail unambiguously.
+- Bad:  \`- [ ] login works\`
+- Good: \`- [ ] POST /auth/login with correct credentials returns 200 and sets httpOnly cookie\`
+
+**plan.md**
+- \`## Approach\` — One paragraph describing the implementation strategy.
+- \`## Files / Modules Likely Affected\` — List specific files, not just "the backend".
+- \`## Data Model Changes\` — Schema changes, new tables, new fields. Write "None" if not applicable.
+- \`## API / Contract Changes\` — New or changed endpoints with method, path, request/response shape.
+- \`## Risks\` — At least one risk with a mitigation note.
+- \`## Rollback Plan\` — How to safely undo this change.
+
+**tasks.md**
+- Phases: Preparation → Implementation → Tests → Review.
+- Each task is a checkbox: \`- [ ] action verb + specific outcome\`
+- Implementation phase lists individual subtasks, not just "implement feature".
+- Minimum 8 tasks total.
+
+**decisions.md**
+- Record every non-obvious technical choice made while writing the spec.
+- Format: Decision → Context → Chosen Approach → Alternatives Considered → Consequences.
+- If no decisions yet, write: "No architectural decisions made yet. Will update during implementation."
+
+**tests.md**
+- List specific test cases for unit, integration, and manual testing.
+- For each automated test, describe what scenario it covers.
+- If something is intentionally not tested, explain why.
+
+---
+
+## Mode 2: Implement Mode — "Implement this intent"
+
+**Trigger:** The user asks you to implement an existing intent in \`specs/active/\`.
+
+### Implement Mode Flow
+
+1. Find the relevant intent under \`specs/active/\`.
+2. Read \`intent.yml\` — understand scope, type, risk, owner.
+3. Read \`spec.md\` — understand the problem and constraints.
+4. Read \`acceptance.md\` — this defines what "done" means.
+5. Read \`plan.md\` — follow the implementation approach.
+6. Read \`tasks.md\` — work through tasks in order.
 7. Implement only the listed scope.
-8. Add or update tests.
-9. Update task checkboxes if appropriate.
-10. Report any drift between implementation and the intent.
+8. Add or update tests per \`tests.md\`.
+9. Check off completed tasks in \`tasks.md\`.
+10. Record any architectural decisions made in \`decisions.md\`.
+11. Run \`intent check\` to confirm spec files are still valid.
+12. Report completion summary.
 
-## Do Not
+---
 
+## Do Not (Both Modes)
+
+- Do not implement code unless an intent exists in \`specs/active/\`.
 - Do not invent requirements not present in the spec.
 - Do not silently change acceptance criteria.
 - Do not delete intent files.
 - Do not skip tests unless \`tests.md\` explicitly explains why.
 - Do not include unrelated refactors in a feature change.
-- Do not make broad architecture changes without recording them in \`decisions.md\` or an ADR.
+- Do not make broad architecture changes without recording them in \`decisions.md\`.
+
+---
 
 ## Drift Handling
 
-If implementation requires changing the original intent:
+If during implementation you discover the spec is wrong or incomplete:
 
 1. Stop implementation.
-2. Update \`spec.md\`, \`acceptance.md\`, or \`plan.md\`.
-3. Explain the reason in \`decisions.md\`.
+2. Update \`spec.md\`, \`acceptance.md\`, or \`plan.md\` to reflect reality.
+3. Record why it changed in \`decisions.md\`.
 4. Continue only after the intent is internally consistent.
 
-## Final Response Format
+---
 
-When completing implementation, summarize:
+## Completion Report Format
 
-- Intent ID
-- Files changed
-- Tasks completed
-- Tests added or updated
-- Spec drift found
-- Open risks
+When finishing either mode, always output:
+
+\\\`\\\`\\\`
+Intent: <id> — <title>
+Mode: Spec / Implement
+
+[Spec Mode] Files written:
+  ✓ spec.md
+  ✓ acceptance.md
+  ✓ plan.md
+  ✓ tasks.md
+  ✓ decisions.md
+  ✓ tests.md
+
+[Implement Mode] Files changed:
+  - src/...
+
+Tasks completed:
+  ✓ task description
+
+Tests added:
+  - test description
+
+Spec drift: None / <description>
+Open risks: None / <description>
+\\\`\\\`\\\`
 `;
 
 export const PR_TEMPLATE_MD = `## Intent

@@ -1,124 +1,142 @@
 # Using Intent Ledger with AI Coding Agents
 
-## The Problem with Vague Prompts
+## The Two-Mode Workflow
 
-AI coding agents — Claude Code, Cursor, GitHub Copilot, Codex, and others — are powerful tools for implementing code. But they are only as good as the context they receive.
+Intent Ledger defines two modes for AI agents:
 
-Given a vague prompt like "add user login", an agent will:
+| Mode | Trigger | What AI does |
+|------|---------|-------------|
+| **Spec Mode** | "I want to add user login" | Creates intent folder, fills all spec files from your requirement |
+| **Implement Mode** | "Implement intent 001" | Reads existing spec files, implements the code, checks off tasks |
 
-1. Make assumptions about the implementation
-2. Invent requirements not in the spec
-3. Miss constraints it wasn't told about
-4. Produce code that passes tests but fails acceptance criteria that were never written down
+This separation means you can review the spec before a single line of code is written.
 
-Intent Ledger solves this by giving agents a structured, versioned source of truth before they write a single line of code.
+---
 
-## How Agents Should Use Intent Ledger
+## Mode 1: Spec Mode
 
-When an agent picks up a task, it should:
+You give AI a plain-language requirement. AI writes a structured spec.
 
-1. Find the relevant intent in `specs/active/`
-2. Read `intent.yml` to understand the scope and metadata
-3. Read `spec.md` to understand the problem, goal, and constraints
-4. Read `acceptance.md` to understand what "done" looks like
-5. Read `plan.md` to understand the implementation approach
-6. Read `tasks.md` to understand the discrete steps
-7. Implement **only** what is described in these files
-8. Report any drift between what was implemented and what was specified
+### Example
 
-This flow is documented in the `AGENTS.md` file that `intent init` creates at the root of your repository.
+Tell Claude Code (or any agent that reads `AGENTS.md`):
 
-## AGENTS.md
+```
+我要做一个用户登录功能，支持邮箱+密码，用 JWT 存 cookie。
+请按 AGENTS.md 的 Spec Mode 创建意图并填写所有文件。
+```
 
-The `AGENTS.md` file is read by AI agents that support agent instruction files (Claude Code supports `AGENTS.md` and `CLAUDE.md`). It tells the agent:
+AI will:
+1. Run `intent new "user login" --type feature --risk high`
+2. Fill in `spec.md` with problem statement, goals, constraints
+3. Write concrete acceptance criteria in `acceptance.md`
+4. Draft an implementation plan in `plan.md`
+5. Break down tasks in `tasks.md`
+6. Record any decisions in `decisions.md`
+7. Plan tests in `tests.md`
+8. Run `intent check` to validate
+9. Show you a summary and wait for your approval
 
-- What the rules are for this codebase
-- What files to read before implementing
-- What not to do (invent requirements, skip tests, etc.)
-- How to handle drift
-- What to report when done
+You review the spec. If something is wrong, tell AI to adjust it.
+Only after you approve does implementation begin.
 
-Review the `AGENTS.md` that Intent Ledger generates and customize it for your team's needs.
+---
+
+## Mode 2: Implement Mode
+
+Once you're happy with the spec, trigger implementation:
+
+```
+请实现 specs/active/001-user-login/ 里的意图。
+```
+
+AI will:
+1. Read all spec files before writing any code
+2. Only implement what's in the spec — nothing more
+3. Check off tasks in `tasks.md` as it goes
+4. Record architectural decisions in `decisions.md`
+5. Add tests per `tests.md`
+6. Report what was done and flag any spec drift
+
+---
+
+## Why the Two-Step Matters
+
+Without this separation:
+> You say "add login" → AI builds something → you discover it's wrong → you explain again → repeat
+
+With this separation:
+> You say "add login" → AI writes a spec → **you review it** → AI implements → result matches what you wanted
+
+The spec review is the quality gate. It costs 2 minutes and saves hours.
+
+---
 
 ## Setting Up for Claude Code
 
-Claude Code reads `CLAUDE.md` and `AGENTS.md` files in the repository root. To integrate Intent Ledger:
+Claude Code reads `AGENTS.md` and `CLAUDE.md` automatically. After running `intent init`, the `AGENTS.md` file is ready.
 
-1. Run `intent init` to create `AGENTS.md`
-2. Optionally copy the content into `CLAUDE.md` or reference it
-3. Create intents before asking Claude Code to implement features
-
-Example workflow:
+Optionally, copy the contents into `CLAUDE.md` if you prefer that filename:
 
 ```bash
-# Create an intent
-intent new "add OAuth login" --type feature --risk high --owner alice
-
-# Fill in the spec, acceptance, and plan files
-# Then ask Claude Code to implement:
-# "Implement the intent in specs/active/001-add-oauth-login/"
+cp AGENTS.md CLAUDE.md
 ```
+
+### Useful phrases for Claude Code
+
+**Spec Mode:**
+```
+按 AGENTS.md 的 Spec Mode，帮我为"[你的需求]"创建意图并填写所有规格文件。
+```
+
+**Implement Mode:**
+```
+按 AGENTS.md 的 Implement Mode，实现 specs/active/[folder-name]/ 里的意图。
+```
+
+**Full flow in one shot:**
+```
+按 AGENTS.md，先用 Spec Mode 为"[需求]"写规格，写完后等我确认，
+确认后再用 Implement Mode 实现。
+```
+
+---
 
 ## Setting Up for Cursor
 
-Cursor reads `.cursorrules` files. Add a reference to Intent Ledger:
+Add to `.cursorrules`:
 
 ```
-# .cursorrules
-Before implementing any feature or bugfix, read the relevant intent in specs/active/.
-Follow the rules in AGENTS.md.
-Do not invent requirements. Do not skip tests.
+This project uses Intent Ledger. Before any implementation:
+1. Check AGENTS.md for the two-mode workflow.
+2. In Spec Mode: create intent with `intent new`, fill all spec files.
+3. In Implement Mode: read all spec files before writing code.
+4. Never invent requirements. Never skip tests.
 ```
 
-## Setting Up for GitHub Copilot
+---
 
-Copilot Workspace can be guided with context files. Include the intent folder path in your workspace configuration and reference `AGENTS.md` in your workspace instructions.
+## Checking AI Output
 
-## Drift Detection
+After Spec Mode:
+- Read `spec.md` — does it accurately describe your requirement?
+- Read `acceptance.md` — are these criteria concrete enough to verify?
+- Read `plan.md` — does the approach make sense for your codebase?
+- Run `intent check` — all files should pass validation
 
-One of the most valuable behaviors an agent can exhibit is recognizing when the implementation diverges from the spec and surfacing that explicitly.
+After Implement Mode:
+- Run your test suite
+- Run `intent check`
+- Review `decisions.md` for any architectural choices AI made
+- Review `tasks.md` to confirm all tasks are checked off
 
-When an agent reports:
+---
 
-```
-Spec drift detected in 001-user-login:
-- spec.md requires OAuth 2.0, but no OAuth library is in the dependency list
-- acceptance.md requires rate limiting, but no rate limiting was implemented
-```
+## Anti-patterns to Avoid
 
-...that's not a failure. That's the system working correctly. The agent caught a gap between intent and implementation and surfaced it for human review.
-
-Encourage your agents to be explicit about drift rather than silently implementing something different.
-
-## Checking Agent Output
-
-After an agent completes implementation:
-
-1. Run `intent check` to validate the intent files are still well-formed
-2. Review `decisions.md` to see if the agent recorded any architectural decisions
-3. Review `tasks.md` to see which checkboxes were updated
-4. Review the diff in `spec.md` and `acceptance.md` to check for unauthorized changes
-
-## Recommended Agent Prompt Template
-
-When starting an implementation task, provide this context to your agent:
-
-```
-Implement the intent in specs/active/{{folder-name}}/.
-
-Read the following files before writing any code:
-1. specs/active/{{folder-name}}/intent.yml
-2. specs/active/{{folder-name}}/spec.md
-3. specs/active/{{folder-name}}/acceptance.md
-4. specs/active/{{folder-name}}/plan.md
-5. specs/active/{{folder-name}}/tasks.md
-
-Follow the rules in AGENTS.md.
-
-When done, report:
-- Files changed
-- Tasks completed (update checkboxes in tasks.md)
-- Tests added or updated
-- Any spec drift found
-- Open risks
-```
+| Anti-pattern | Problem | Fix |
+|-------------|---------|-----|
+| Skipping Spec Mode | AI guesses requirements | Always spec first |
+| Approving spec without reading it | Garbage in, garbage out | Actually review `acceptance.md` |
+| Asking AI to "just do it quickly" | Bypasses the quality gate | Trust the process |
+| Editing spec during implementation | Causes drift | Update spec first, then implement |

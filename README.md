@@ -323,15 +323,45 @@ docs_dir: "docs"
 
 ## AI Agent Integration
 
-When you run `intent init`, an `AGENTS.md` file is created at the repo root. This file instructs AI coding agents (like Claude, Copilot, Cursor, etc.) to:
+`intent init` creates an `AGENTS.md` at the repo root that defines a **two-mode workflow** for AI coding agents.
 
-1. Always find and read the relevant intent before implementing
-2. Only implement what is scoped in the intent
-3. Update task checkboxes when work is complete
-4. Record architectural decisions in `decisions.md`
-5. Report any spec drift
+### Mode 1: Spec Mode — AI writes the spec from your requirement
 
-See [docs/ai-agents.md](docs/ai-agents.md) for the full AI agent integration guide.
+You just describe what you want. AI creates the intent and fills every file.
+
+```
+按 AGENTS.md 的 Spec Mode，帮我为"用户登录功能，邮箱+密码，JWT 存 cookie"
+创建意图并填写所有规格文件。
+```
+
+AI runs `intent new`, then writes `spec.md`, `acceptance.md`, `plan.md`, `tasks.md`, `decisions.md`, `tests.md` — all from your one-line requirement. It waits for your review before writing any code.
+
+### Mode 2: Implement Mode — AI implements from the spec
+
+After you approve the spec:
+
+```
+按 AGENTS.md 的 Implement Mode，实现 specs/active/001-user-login/ 里的意图。
+```
+
+AI reads every spec file, implements only what's listed, checks off tasks, and reports any drift.
+
+### Full flow in one prompt
+
+```
+按 AGENTS.md，先用 Spec Mode 为"[你的需求]"写规格，
+写完等我确认，确认后再用 Implement Mode 实现。
+```
+
+### Why the two-step matters
+
+| Without intent-ledger | With intent-ledger |
+|----------------------|-------------------|
+| AI guesses your requirements | AI writes a spec you review first |
+| Result surprises you | Result matches what you approved |
+| Back-and-forth to fix | One clean implementation pass |
+
+See [docs/ai-agents.md](docs/ai-agents.md) for full setup with Claude Code, Cursor, and Copilot.
 
 ---
 
